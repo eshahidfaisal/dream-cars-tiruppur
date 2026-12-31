@@ -58,7 +58,10 @@ logo_url = to_raw_url(logo_path) if logo_path.exists() else ""
 swift_imgs = find_car_images("MARUTHI SWIFT VDI")
 verna_imgs = find_car_images("HYUNDAI VERNA 1.6 SX")
 scorpio_imgs = find_car_images("MAHENDRA SCORPIO VLX")
+
 honda_city_imgs = find_car_images("HONDA CITY", limit=5)
+if not honda_city_imgs and (BASE_DIR / "honda_city_sold.jpg").exists():
+    honda_city_imgs = [to_raw_url(BASE_DIR / "honda_city_sold.jpg")]
 
 html_code = html_path.read_text(encoding="utf-8")
 if logo_url:
