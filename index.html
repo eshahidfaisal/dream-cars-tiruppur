@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dream Cars Tiruppur | Used Cars Showroom</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --card: #14181f;
+      --text: #f5f7fa;
+      --muted: #9aa3b2;
+      --accent: #f59e0b;
+      --border: #252b36;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    #intro {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, #151a22 0%, #050608 75%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 999; transition: opacity 0.6s ease, visibility 0.6s ease; padding: 20px;
+    }
+    #intro.hide { opacity: 0; visibility: hidden; }
+    .intro-logo {
+      width: min(520px, 92vw); max-height: 62vh; object-fit: contain; border-radius: 18px;
+      filter: drop-shadow(0 0 28px rgba(245, 158, 11, 0.35)) contrast(1.08);
+      animation: logoZoomGlow 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .brand-sub { color: #e5e7eb; letter-spacing: 4px; margin-top: 18px; font-weight: 800; }
+    @keyframes logoZoomGlow {
+      0% { opacity: 0; transform: scale(0.72) translateY(20px); }
+      70% { opacity: 1; transform: scale(1.04) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(11, 13, 16, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 14px; font-weight: 900; font-size: 1.35rem; color: var(--accent); }
+    .logo img { height: 64px; width: auto; border-radius: 10px; object-fit: contain; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    nav button.active, nav button:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+
+    .container { max-width: 1150px; margin: 28px auto; padding: 0 18px; }
+    section { display: none; }
+    section.active { display: block; }
+    h2 { margin-bottom: 16px; font-size: 1.5rem; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+    .card {
+      position: relative; overflow: hidden; cursor: pointer;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card img, .card video {
+      width: 100%; height: 230px; object-fit: contain;
+      background: #0b0d10; padding: 6px; display: block;
+    }
+    .card-body { padding: 14px; }
+    .price { color: var(--accent); font-size: 1.1rem; font-weight: 800; margin: 6px 0; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 10px; }
+    .pill { display: inline-block; font-size: 0.78rem; color: #fde68a; background: rgba(245,158,11,0.14); padding: 4px 8px; border-radius: 999px; }
+    .sold-pill { color: #fca5a5; background: rgba(239,68,68,0.16); }
+
+    #carModal {
+      display: none; position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0, 0, 0, 0.88); padding: 20px; overflow-y: auto;
+    }
+    #carModal.open { display: flex; align-items: flex-start; justify-content: center; }
+    .modal-box {
+      width: min(980px, 100%); background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px; position: relative; margin: 20px auto;
+    }
+    .modal-close {
+      position: sticky; top: 0; float: right;
+      background: #ef4444; color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-weight: 800; cursor: pointer;
+    }
+    .main-photo, .main-video {
+      width: 100%; max-height: 480px; object-fit: contain;
+      background: #0b0d10; border-radius: 12px; margin-top: 12px;
+    }
+    .thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+    .thumbs img {
+      width: 96px; height: 68px; object-fit: contain; background: #0b0d10;
+      border-radius: 8px; cursor: pointer; border: 2px solid transparent; opacity: 0.72; flex-shrink: 0;
+    }
+    .thumbs img.active { border-color: var(--accent); opacity: 1; }
+    .all-photos-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px; margin-top: 10px;
+    }
+    .all-photos-grid img {
+      width: 100%; height: 145px; object-fit: contain; background: #0b0d10;
+      padding: 4px; border-radius: 10px; cursor: pointer; border: 2px solid var(--border);
+    }
+    .all-photos-grid img:hover { border-color: var(--accent); }
+    .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 16px 0; }
+    .spec { background: #0f1319; border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; }
+    .features { color: var(--muted); font-size: 0.92rem; margin-bottom: 16px; }
+    .btn {
+      display: inline-block; text-align: center; text-decoration: none;
+      background: #22c55e; color: #052e16; font-weight: 800;
+      padding: 12px 18px; border-radius: 10px;
+    }
+
+    .contact-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: grid; gap: 12px; }
+    .contact-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+    .contact-actions a {
+      text-decoration: none; padding: 10px 16px; border-radius: 8px;
+      font-weight: 700; background: var(--accent); color: #000;
+    }
+    .contact-actions a.secondary {
+      background: #1f2937; color: #f9fafb; border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="intro">
+    <img src="logo.jpg" alt="Dream Cars Tiruppur Logo" class="intro-logo">
+    <div class="brand-sub">TRUSTED USED CARS • TIRUPPUR</div>
+  </div>
+
+  <header>
+    <div class="logo">
+      <img src="logo.jpg" alt="Dream Cars Tiruppur Logo">
+      <span>DREAM CARS <small style="font-size:0.75rem;color:#d1d5db;display:block;letter-spacing:2.5px;">TIRUPPUR</small></span>
+    </div>
+    <nav>
+      <button class="tab-btn active" data-target="cars">Cars</button>
+      <button class="tab-btn" data-target="sold">Sold Cars</button>
+      <button class="tab-btn" data-target="contact">Direction & Contact</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="cars" class="active">
+      <h2>Cars Available for Sale (Tap a car for full details)</h2>
+      <div class="grid" id="availableGrid"></div>
+    </section>
+
+    <section id="sold">
+      <h2>Sold Cars</h2>
+      <div class="grid" id="soldGrid"></div>
+    </section>
+
+    <section id="contact">
+      <h2>Direction & Contact</h2>
+      <div class="contact-box">
+        <p><strong>Showroom:</strong> Dream Cars — Buy • Sell • Exchange</p>
+        <p><strong>Address:</strong> Near Ganesh Padmavathi Mandapam, Muthanampalayam Road, Nallur, Tiruppur-641606</p>
+        <p><strong>MJ Anees:</strong> +91 9865630313</p>
+        <p><strong>Asik (WhatsApp):</strong> +91 9786774377</p>
+        <p><strong>Instagram:</strong> @dream_carstiruppur</p>
+        <div class="contact-actions">
+          <a href="tel:+919865630313">Call Anees (9865630313)</a>
+          <a href="tel:+919786774377">Call Asik (9786774377)</a>
+          <a class="secondary" target="_blank" rel="noopener noreferrer" href="https://maps.google.com/?q=Near+Ganesh+Padmavathi+Mandapam,+Muthanampalayam+Road,+Nallur,+Tiruppur-641606">Open Google Maps Direction</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="carModal">
+    <div class="modal-box">
+      <button class="modal-close" id="closeModal">Close ✕</button>
+      <h2 id="mTitle"></h2>
+      <div class="price" id="mPrice"></div>
+      <img id="mMainImg" class="main-photo" alt="Car photo">
+      <video id="mMainVideo" class="main-video" controls playsinline style="display:none;"></video>
+      <div id="mPhotoGallery">
+        <div class="thumbs" id="mThumbs"></div>
+        <h3 style="margin-top:16px;font-size:1rem;color:#e5e7eb;">All Car Photos</h3>
+        <div class="all-photos-grid" id="mAllPhotos"></div>
+      </div>
+      <div class="specs" id="mSpecs"></div>
+      <div class="features" id="mFeatures"></div>
+      <div id="mActions">
+        <a id="mWhatsapp" class="btn" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp</a>
+        <a id="mShareWa" class="btn" style="background:#f59e0b;color:#000;margin-left:8px;" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "919786774377";
+    const injectedSwiftImages = /*SWIFT_IMAGES_PLACEHOLDER*/;
+    const injectedVernaImages = /*VERNA_IMAGES_PLACEHOLDER*/;
+    const injectedScorpioImages = /*SCORPIO_IMAGES_PLACEHOLDER*/;
+    const injectedHondaCityImages = /*HONDA_CITY_IMAGES_PLACEHOLDER*/;
+    const injectedHondaCityVideo = /*HONDA_CITY_SOLD_VIDEO_PLACEHOLDER*/;
+
+    const availableCars = [
+      {
+        name: "MARUTHI SWIFT VDI",
+        price: "Price: Bit Negotiable",
+        summary: "2014 • 2nd Owner • FC Live • 1,56,000 km • Diesel",
+        specs: {
+          Model: "2014",
+          Owner: "Second Owner",
+          FC: "Live",
+          KM: "1,56,000 km",
+          Fuel: "Diesel (CSR)",
+          Tyres: "80%"
+        },
+        features: "AC Working, Power Steering, Power Windows, Central Lock with Remote, Auto Folding Mirror, Company Music System, Touch Screen, Engine Good Condition, Original Body Line.",
+        images: Array.isArray(injectedSwiftImages) ? injectedSwiftImages : []
+      },
+      {
+        name: "HYUNDAI VERNA 1.6 SX",
+        price: "Price: ₹3,85,000",
+        summary: "2013 • 2nd Owner • FC Live • Insurance Nil • 1,46,000 km • Diesel",
+        specs: {
+          Model: "2013",
+          Owner: "2nd Owner",
+          Variant: "1.6 SX",
+          Insurance: "Nil",
+          FC: "Live",
+          KM: "1,46,000 km",
+          Fuel: "Diesel",
+          Tyres: "95%",
+          Transmission: "6 Speed Manual"
+        },
+        features: "Power Window, Power Steering, Central Lock, Company Audio System, Steering Mount Control, Electronic Mirror Adjustment, Proper Maintenance Service History (1,15,000 - 2024), Company Alloys, Name Transfer Must.",
+        images: Array.isArray(injectedVernaImages) ? injectedVernaImages : []
+      },
+      {
+        name: "MAHINDRA SCORPIO VLX mHAWK",
+        price: "Price: Bit Negotiable",
+        summary: "2010 • 2nd Owner • FC 5 Years • Insurance Current • Diesel",
+        specs: {
+          Model: "2010",
+          Type: "VXL mHawk",
+          Owner: "2nd Owner",
+          Insurance: "Current",
+          FC: "5 Years",
+          Fuel: "Diesel",
+          Tyres: "95%"
+        },
+        features: "AC, Voice Mail, Power Window, Power Steering, Android Music System, Subwoofer, Extra Fog LED Light, Multi Colour Police Light, Engine Good Condition, Chrome Fittings, Good Body Line, Mechanic All Work Done, Front Glass Small Crack, Company Service Record, Price Is Bit Negotiable, Name Transfer Must.",
+        images: Array.isArray(injectedScorpioImages) ? injectedScorpioImages : []
+      }
+    ];
+
+    const soldCars = [
+      {
+        name: "HONDA CITY I-VTEC V",
+        price: "Sold • Price Shown: ₹3,10,000",
+        summary: "2010 • Single Owner • Reg: TN 07 BK 1721 • Sold",
+        specs: {
+          Model: "2010",
+          Owner: "Single Owner",
+          Variant: "i-VTEC V",
+          RegNo: "TN 07 BK 1721",
+          Status: "Sold"
+        },
+        features: "Sold out showcase from Dream Cars Tiruppur.",
+        images: Array.isArray(injectedHondaCityImages) ? injectedHondaCityImages : [],
+        video: typeof injectedHondaCityVideo === "string" ? injectedHondaCityVideo : ""
+      }
+    ];
+
+    function renderGrid(elId, list) {
+      const el = document.getElementById(elId);
+      const isSold = elId === "soldGrid";
+      if (!list.length) {
+        el.innerHTML = "<p style='color:var(--muted)'>No cars in this section yet.</p>";
+        return;
+      }
+      el.innerHTML = list.map((car, idx) => {
+        const imgs = car.images || [];
+        let mediaTag = "";
+        if (imgs[0]) {
+          mediaTag = `<img src="${imgs[0]}" alt="${car.name}" onerror="this.style.display='none'">`;
+        } else if (car.video) {
+          mediaTag = `<video src="${car.video}" controls playsinline muted preload="metadata" onclick="event.stopPropagation()"></video>`;
+        } else {
+          mediaTag = `<div style="height:230px;display:flex;align-items:center;justify-content:center;background:#0b0d10;color:var(--muted);padding:12px;text-align:center;">${isSold ? "Add honda_city_sold.jpg to repo" : `Add photos inside cars\\${car.name}`}</div>`;
+        }
+
+        const pillTag = isSold
+          ? `<span class="pill sold-pill">SOLD • ${imgs.length} Photos</span>`
+          : `<span class="pill">${imgs.length} Photos • Tap for Details</span>`;
+
+        return `
+          <div class="card" onclick="openModal('${elId}', ${idx})">
+            ${mediaTag}
+            <div class="card-body">
+              <h3>${car.name}</h3>
+              <div class="price">${car.price}</div>
+              <div class="meta">${car.summary}</div>
+              ${pillTag}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openModal(source, idx) {
+      const isSold = source === "soldGrid";
+      const car = isSold ? soldCars[idx] : availableCars[idx];
+      const imgs = car.images || [];
+      document.getElementById("mTitle").textContent = car.name;
+      document.getElementById("mPrice").textContent = car.price;
+
+      const mainImg = document.getElementById("mMainImg");
+      const mainVideo = document.getElementById("mMainVideo");
+      const photoGallery = document.getElementById("mPhotoGallery");
+      const actions = document.getElementById("mActions");
+
+      if (imgs.length) {
+        mainVideo.pause();
+        mainVideo.removeAttribute("src");
+        mainVideo.style.display = "none";
+        photoGallery.style.display = "block";
+        actions.style.display = isSold ? "none" : "block";
+
+        mainImg.src = imgs[0];
+        mainImg.style.display = "block";
+
+        const thumbs = document.getElementById("mThumbs");
+        thumbs.innerHTML = imgs.map((src, i) => `
+          <img src="${src}" class="${i === 0 ? "active" : ""}" onclick="setMainPhoto(this, '${src}')">
+        `).join("");
+
+        const allPhotos = document.getElementById("mAllPhotos");
+        allPhotos.innerHTML = imgs.map((src, i) => `
+          <img src="${src}" alt="${car.name} photo ${i + 1}" onclick="setMainPhotoBySrc('${src}')">
+        `).join("");
+
+        if (!isSold) {
+          const msg = encodeURIComponent(`Hi Dream Cars Tiruppur, I am interested in ${car.name} (${car.price}, ${car.summary}).`);
+          const wa = document.getElementById("mWhatsapp");
+          wa.href = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${msg}`;
+          wa.target = "_blank";
+          wa.rel = "noopener noreferrer";
+
+          const shareText = encodeURIComponent(
+            `${car.name} (${car.price}) — ${car.summary} | Dream Cars Tiruppur | Call Anees: 9865630313 / Asik: 9786774377`
+          );
+          document.getElementById("mShareWa").href = `https://api.whatsapp.com/send?text=${shareText}`;
+        }
+      } else if (car.video) {
+        mainImg.style.display = "none";
+        photoGallery.style.display = "none";
+        mainVideo.src = car.video;
+        mainVideo.style.display = "block";
+        actions.style.display = "none";
+      } else {
+        mainVideo.pause();
+        mainVideo.removeAttribute("src");
+        mainVideo.style.display = "none";
+        mainImg.style.display = "none";
+        photoGallery.style.display = "block";
+        actions.style.display = "none";
+        document.getElementById("mThumbs").innerHTML = "";
+        document.getElementById("mAllPhotos").innerHTML = "<p style='color:var(--muted)'>No photos uploaded yet.</p>";
+      }
+
+      document.getElementById("mSpecs").innerHTML = Object.entries(car.specs)
+        .map(([k, v]) => `<div class="spec"><strong>${k}:</strong> ${v}</div>`).join("");
+
+      document.getElementById("mFeatures").innerHTML = `<strong>Additional Features:</strong> ${car.features}`;
+
+      document.getElementById("carModal").classList.add("open");
+    }
+
+    function setMainPhoto(el, src) {
+      document.getElementById("mMainImg").src = src;
+      document.querySelectorAll("#mThumbs img").forEach((img) => {
+        img.classList.toggle("active", img === el || img.src === src);
+      });
+    }
+
+    function setMainPhotoBySrc(src) {
+      document.getElementById("mMainImg").src = src;
+      document.getElementById("mMainImg").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("closeModal").addEventListener("click", () => {
+      const mainVideo = document.getElementById("mMainVideo");
+      mainVideo.pause();
+      document.getElementById("carModal").classList.remove("open");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.target).classList.add("active");
+      });
+    });
+
+    renderGrid("availableGrid", availableCars);
+    renderGrid("soldGrid", soldCars);
+
+    setTimeout(() => document.getElementById("intro").classList.add("hide"), 2100);
+  </script>
+</body>
+</html>
