@@ -386,8 +386,12 @@
     let isGuest = false;
     let allCars = [];
     let draftPhotos = [];
+    let activeModalCarId = null;
 
-    window.closeModalById = (id) => document.getElementById(id).classList.remove("open");
+    window.closeModalById = (id) => {
+      document.getElementById(id).classList.remove("open");
+      if (id === "carModal") activeModalCarId = null;
+    };
 
     function getShareUrl() {
       return window.location.href.split("#")[0];
@@ -519,7 +523,9 @@
       document.getElementById("fFeatures").value = car.features || "";
       document.getElementById("fPhotos").value = "";
       document.getElementById("carFormMsg").textContent = "";
-      draftPhotos = Array.isArray(car.images) ? [...car.images].slice(0, MAX_PHOTOS) : [];
+      draftPhotos = Array.isArray(car.images)
+        ? car.images.filter(src => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("http"))).slice(0, MAX_PHOTOS)
+        : [];
       renderPhotoPreviews();
       document.getElementById("carFormModal").classList.add("open");
     };
@@ -545,7 +551,7 @@
       }
     });
 
-    function compressImage(file, maxWidth = 720, quality = 0.52) {
+    function compressImage(file, maxWidth = 640, quality = 0.42) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -553,16 +559,20 @@
           img.onload = () => {
             const scale = Math.min(1, maxWidth / img.width);
             const canvas = document.createElement("canvas");
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", quality));
+            let dataUrl = canvas.toDataURL("image/jpeg", quality);
+            if (dataUrl.length > 180000) {
+              dataUrl = canvas.toDataURL("image/jpeg", 0.28);
+            }
+            resolve(dataUrl);
           };
-          img.onerror = reject;
+          img.onerror = () => reject(new Error("Image decode failed"));
           img.src = ev.target.result;
         };
-        reader.onerror = reject;
+        reader.onerror = () => reject(new Error("File read failed"));
         reader.readAsDataURL(file);
       });
     }
@@ -578,23 +588,33 @@
         return;
       }
       const selected = files.slice(0, remaining);
-      if (files.length > remaining) {
-        msg.textContent = `Added first ${remaining} photo(s) to stay within ${MAX_PHOTOS} photos.`;
-      } else {
-        msg.textContent = "Compressing photos...";
-      }
+      msg.textContent = "Compressing photos...";
+      let added = 0;
       for (const f of selected) {
-        draftPhotos.push(await compressImage(f));
+        try {
+          const compressed = await compressImage(f);
+          draftPhotos.push(compressed);
+          added++;
+          renderPhotoPreviews();
+        } catch (err) {
+          msg.textContent = `Skipped one photo: ${err.message}`;
+        }
       }
-      renderPhotoPreviews();
       e.target.value = "";
-      if (files.length <= remaining) msg.textContent = "";
+      if (added > 0 && files.length <= remaining) {
+        msg.textContent = `${added} photo(s) added. Click Update Car / Save Car to save.`;
+      } else if (files.length > remaining) {
+        msg.textContent = `Added ${added} photo(s) (limit ${MAX_PHOTOS}). Click Update Car / Save Car to save.`;
+      }
     });
 
     const carsRef = collection(db, "cars");
     onSnapshot(query(carsRef, orderBy("createdAt", "desc")), (snap) => {
       allCars = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderAll();
+      if (activeModalCarId && document.getElementById("carModal").classList.contains("open")) {
+        openCarModal(activeModalCarId);
+      }
     });
 
     document.getElementById("carForm").addEventListener("submit", async (e) => {
@@ -614,7 +634,15 @@
         const insurance = document.getElementById("fInsurance").value.trim();
         const fc = document.getElementById("fFc").value.trim();
         const status = document.getElementById("fStatus").value;
-        const images = draftPhotos.slice(0, MAX_PHOTOS);
+        const images = draftPhotos
+          .filter(src => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("http")))
+          .slice(0, MAX_PHOTOS);
+
+        const approxBytes = new Blob([JSON.stringify(images)]).size;
+        if (approxBytes > 900000) {
+          throw new Error("Total photos exceed Firestore 1MB limit. Remove 3–5 photos and try again.");
+        }
+
         const summaryParts = [
           model,
           owner,
@@ -653,7 +681,7 @@
         closeModalById("carFormModal");
         activateDashboard(status === "sold" ? "sold" : "cars");
       } catch (err) {
-        msg.textContent = "Error (try fewer/smaller photos if >1MB): " + err.message;
+        msg.textContent = "Error: " + err.message;
       } finally {
         btn.disabled = false;
       }
@@ -692,7 +720,7 @@
         return;
       }
       el.innerHTML = list.map((car) => {
-        const imgs = car.images || [];
+        const imgs = (car.images || []).filter(src => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("http")));
         const mediaTag = imgs[0]
           ? `<img src="${imgs[0]}" alt="${car.name}">`
           : `<div style="height:230px;display:flex;align-items:center;justify-content:center;background:#0b0d10;color:var(--muted);">No Photo</div>`;
@@ -739,8 +767,9 @@
     window.openCarModal = (id) => {
       const car = allCars.find(c => c.id === id);
       if (!car) return;
+      activeModalCarId = id;
       const isSold = car.status === "sold";
-      const imgs = car.images || [];
+      const imgs = (car.images || []).filter(src => typeof src === "string" && (src.startsWith("data:image/") || src.startsWith("http")));
       document.getElementById("mTitle").textContent = car.name;
       document.getElementById("mPrice").textContent = (isSold ? "Sold • " : "") + car.price;
 
