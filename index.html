@@ -52,6 +52,7 @@
       padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
     }
     nav button.active, nav button:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+    nav button.share-btn { background: #1e293b; color: #f8fafc; border-color: #475569; }
     nav button.guest-btn { background: #0f172a; color: #93c5fd; border-color: #1d4ed8; }
     nav button.guest-btn.active-guest { background: #1d4ed8; color: #fff; border-color: #3b82f6; }
     nav button.admin-btn { background: #1f2937; color: #fde68a; border-color: #374151; }
@@ -89,7 +90,7 @@
     }
     .dot-btn:hover { background: var(--accent); color: #000; }
     .dot-dropdown {
-      display: none; position: absolute; right: 0; top: 40px; min-width: 165px;
+      display: none; position: absolute; right: 0; top: 40px; min-width: 205px;
       background: #1a202c; border: 1px solid var(--border); border-radius: 10px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.6); overflow: hidden; z-index: 30;
     }
@@ -112,7 +113,7 @@
       width: min(980px, 100%); background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 22px; position: relative; margin: 20px auto;
     }
-    .modal-box.small { width: min(460px, 100%); }
+    .modal-box.small { width: min(520px, 100%); }
     .modal-close {
       position: sticky; top: 0; float: right;
       background: var(--danger); color: #fff; border: none; border-radius: 8px;
@@ -156,6 +157,29 @@
     textarea { min-height: 75px; resize: vertical; }
     .form-msg { font-size: 0.9rem; margin-top: 6px; color: #fde68a; }
 
+    .photo-preview-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 8px; margin-top: 8px;
+    }
+    .photo-preview-item {
+      position: relative; border: 1px solid var(--border); border-radius: 8px;
+      overflow: hidden; background: #0b0d10; height: 74px;
+    }
+    .photo-preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-remove-btn {
+      position: absolute; top: 3px; right: 3px; width: 22px; height: 22px;
+      border-radius: 50%; border: none; background: rgba(239, 68, 68, 0.92);
+      color: #fff; font-weight: 800; font-size: 0.75rem; cursor: pointer;
+    }
+
+    .share-actions { display: grid; gap: 10px; margin-top: 12px; }
+    .share-actions button, .share-actions a {
+      width: 100%; text-align: center; text-decoration: none; padding: 11px 14px;
+      border-radius: 10px; font-weight: 700; border: 1px solid var(--border);
+      background: #1f2937; color: var(--text); cursor: pointer; display: block;
+    }
+    .share-actions a.wa { background: var(--success); color: #052e16; border-color: var(--success); }
+
     .contact-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: grid; gap: 12px; }
     .contact-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     .contact-actions a {
@@ -181,6 +205,7 @@
       <button class="tab-btn active" data-target="cars">Cars</button>
       <button class="tab-btn" data-target="sold">Sold Cars</button>
       <button class="tab-btn" data-target="contact">Direction & Contact</button>
+      <button id="shareSiteBtn" class="share-btn">Share</button>
       <button id="guestLoginBtn" class="guest-btn">Login as Guest / Customer</button>
       <button id="addCarNavBtn" class="add-car-btn" style="display:none;">+ Add Car</button>
       <button id="adminLoginBtn" class="admin-btn">Admin Login</button>
@@ -215,6 +240,19 @@
       </div>
     </section>
   </main>
+
+  <div id="shareModal" class="modal-overlay">
+    <div class="modal-box small">
+      <button class="modal-close" onclick="closeModalById('shareModal')">✕</button>
+      <h2>Share Dream Cars Tiruppur</h2>
+      <p style="color:var(--muted);font-size:0.92rem;margin-top:6px;">Easily share the catalog link with customers or friends.</p>
+      <div class="share-actions">
+        <a id="shareModalWa" class="wa" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+        <button id="copyShareLinkBtn" type="button">Copy Website Link</button>
+      </div>
+      <div id="shareMsg" class="form-msg"></div>
+    </div>
+  </div>
 
   <div id="carModal" class="modal-overlay">
     <div class="modal-box">
@@ -255,11 +293,12 @@
     </div>
   </div>
 
-  <div id="addCarModal" class="modal-overlay">
+  <div id="carFormModal" class="modal-overlay">
     <div class="modal-box small">
-      <button class="modal-close" onclick="closeModalById('addCarModal')">✕</button>
-      <h2>Add New Car</h2>
-      <form id="addCarForm" class="form-grid">
+      <button class="modal-close" onclick="closeModalById('carFormModal')">✕</button>
+      <h2 id="carFormTitle">Add New Car</h2>
+      <form id="carForm" class="form-grid">
+        <input type="hidden" id="editCarId" />
         <div>
           <label>Car Name *</label>
           <input type="text" id="fName" placeholder="e.g. MARUTI SWIFT VDI" required />
@@ -272,7 +311,7 @@
           <div>
             <label>Status</label>
             <select id="fStatus">
-              <option value="available">Available</option>
+              <option value="available">Available (For Sale)</option>
               <option value="sold">Sold</option>
             </select>
           </div>
@@ -312,11 +351,12 @@
           <textarea id="fFeatures" placeholder="AC, Power Window, Tyres 95%, ..."></textarea>
         </div>
         <div>
-          <label>Car Photos (Up to 5 photos, auto-compressed)</label>
+          <label>Car Photos (10 to 15 photos max, auto-compressed)</label>
           <input type="file" id="fPhotos" accept="image/*" multiple />
+          <div id="photoPreviewList" class="photo-preview-list"></div>
         </div>
         <button type="submit" class="btn" id="saveCarBtn">Save Car</button>
-        <div id="addCarMsg" class="form-msg"></div>
+        <div id="carFormMsg" class="form-msg"></div>
       </form>
     </div>
   </div>
@@ -341,11 +381,48 @@
     const db = getFirestore(app);
 
     const WHATSAPP_NUMBER = "919786774377";
+    const MAX_PHOTOS = 15;
     let isAdmin = false;
     let isGuest = false;
     let allCars = [];
+    let draftPhotos = [];
 
     window.closeModalById = (id) => document.getElementById(id).classList.remove("open");
+
+    function getShareUrl() {
+      return window.location.href.split("#")[0];
+    }
+
+    function getShareMessage() {
+      return `Check out Dream Cars Tiruppur used cars catalog: ${getShareUrl()} | Call Anees: 9865630313 / Asik: 9786774377`;
+    }
+
+    document.getElementById("shareSiteBtn").onclick = async () => {
+      const url = getShareUrl();
+      const text = getShareMessage();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Dream Cars Tiruppur", text, url });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      document.getElementById("shareMsg").textContent = "";
+      document.getElementById("shareModalWa").href = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+      document.getElementById("shareModal").classList.add("open");
+    };
+
+    document.getElementById("copyShareLinkBtn").onclick = async () => {
+      const url = getShareUrl();
+      const msg = document.getElementById("shareMsg");
+      try {
+        await navigator.clipboard.writeText(url);
+        msg.textContent = "Link copied to clipboard!";
+      } catch {
+        msg.textContent = url;
+      }
+    };
 
     function activateDashboard(targetTab = "cars") {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.target === targetTab));
@@ -390,10 +467,64 @@
       await signOut(auth);
     };
 
-    document.getElementById("addCarNavBtn").onclick = () => {
-      document.getElementById("addCarMsg").textContent = "";
-      document.getElementById("addCarModal").classList.add("open");
+    function renderPhotoPreviews() {
+      const wrap = document.getElementById("photoPreviewList");
+      if (!draftPhotos.length) {
+        wrap.innerHTML = `<p style="color:var(--muted);font-size:0.82rem;grid-column:1/-1;">0 / ${MAX_PHOTOS} photos selected</p>`;
+        return;
+      }
+      wrap.innerHTML = draftPhotos.map((src, idx) => `
+        <div class="photo-preview-item">
+          <img src="${src}" alt="Preview ${idx + 1}">
+          <button type="button" class="photo-remove-btn" onclick="removeDraftPhoto(${idx})">✕</button>
+        </div>
+      `).join("") + `<p style="color:var(--muted);font-size:0.82rem;grid-column:1/-1;">${draftPhotos.length} / ${MAX_PHOTOS} photos</p>`;
+    }
+
+    window.removeDraftPhoto = (idx) => {
+      draftPhotos.splice(idx, 1);
+      renderPhotoPreviews();
     };
+
+    function openAddCarModal() {
+      if (!isAdmin) return;
+      document.getElementById("carForm").reset();
+      document.getElementById("editCarId").value = "";
+      document.getElementById("carFormTitle").textContent = "Add New Car";
+      document.getElementById("saveCarBtn").textContent = "Save Car";
+      document.getElementById("carFormMsg").textContent = "";
+      draftPhotos = [];
+      renderPhotoPreviews();
+      document.getElementById("carFormModal").classList.add("open");
+    }
+
+    window.openEditCarModal = (e, id) => {
+      e.stopPropagation();
+      if (!isAdmin) return;
+      const car = allCars.find(c => c.id === id);
+      if (!car) return;
+      const specs = car.specs || {};
+      document.getElementById("editCarId").value = car.id;
+      document.getElementById("carFormTitle").textContent = "Edit Car Details";
+      document.getElementById("saveCarBtn").textContent = "Update Car";
+      document.getElementById("fName").value = car.name || "";
+      document.getElementById("fPrice").value = car.price || "";
+      document.getElementById("fStatus").value = car.status === "sold" ? "sold" : "available";
+      document.getElementById("fModel").value = specs.Model && specs.Model !== "-" ? specs.Model : "";
+      document.getElementById("fOwner").value = specs.Owner && specs.Owner !== "-" ? specs.Owner : "";
+      document.getElementById("fKm").value = specs.KM && specs.KM !== "-" ? specs.KM : "";
+      document.getElementById("fFuel").value = specs.Fuel && specs.Fuel !== "-" ? specs.Fuel : "";
+      document.getElementById("fInsurance").value = specs.Insurance && specs.Insurance !== "-" ? specs.Insurance : "";
+      document.getElementById("fFc").value = specs.FC && specs.FC !== "-" ? specs.FC : "";
+      document.getElementById("fFeatures").value = car.features || "";
+      document.getElementById("fPhotos").value = "";
+      document.getElementById("carFormMsg").textContent = "";
+      draftPhotos = Array.isArray(car.images) ? [...car.images].slice(0, MAX_PHOTOS) : [];
+      renderPhotoPreviews();
+      document.getElementById("carFormModal").classList.add("open");
+    };
+
+    document.getElementById("addCarNavBtn").onclick = openAddCarModal;
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -414,7 +545,7 @@
       }
     });
 
-    function compressImage(file, maxWidth = 900, quality = 0.68) {
+    function compressImage(file, maxWidth = 720, quality = 0.52) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -436,32 +567,54 @@
       });
     }
 
+    document.getElementById("fPhotos").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const msg = document.getElementById("carFormMsg");
+      const remaining = MAX_PHOTOS - draftPhotos.length;
+      if (remaining <= 0) {
+        msg.textContent = `Maximum ${MAX_PHOTOS} photos allowed. Remove one to add more.`;
+        e.target.value = "";
+        return;
+      }
+      const selected = files.slice(0, remaining);
+      if (files.length > remaining) {
+        msg.textContent = `Added first ${remaining} photo(s) to stay within ${MAX_PHOTOS} photos.`;
+      } else {
+        msg.textContent = "Compressing photos...";
+      }
+      for (const f of selected) {
+        draftPhotos.push(await compressImage(f));
+      }
+      renderPhotoPreviews();
+      e.target.value = "";
+      if (files.length <= remaining) msg.textContent = "";
+    });
+
     const carsRef = collection(db, "cars");
     onSnapshot(query(carsRef, orderBy("createdAt", "desc")), (snap) => {
       allCars = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderAll();
     });
 
-    document.getElementById("addCarForm").addEventListener("submit", async (e) => {
+    document.getElementById("carForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!isAdmin) return;
       const btn = document.getElementById("saveCarBtn");
-      const msg = document.getElementById("addCarMsg");
+      const msg = document.getElementById("carFormMsg");
       btn.disabled = true;
-      msg.textContent = "Compressing & saving car...";
+      msg.textContent = "Saving car...";
 
       try {
-        const files = Array.from(document.getElementById("fPhotos").files || []).slice(0, 5);
-        const imageUrls = [];
-        for (const f of files) {
-          imageUrls.push(await compressImage(f));
-        }
-
+        const editId = document.getElementById("editCarId").value;
         const model = document.getElementById("fModel").value.trim();
         const owner = document.getElementById("fOwner").value.trim();
         const km = document.getElementById("fKm").value.trim();
         const fuel = document.getElementById("fFuel").value.trim();
         const insurance = document.getElementById("fInsurance").value.trim();
         const fc = document.getElementById("fFc").value.trim();
+        const status = document.getElementById("fStatus").value;
+        const images = draftPhotos.slice(0, MAX_PHOTOS);
         const summaryParts = [
           model,
           owner,
@@ -470,10 +623,10 @@
           fuel
         ].filter(Boolean);
 
-        await addDoc(carsRef, {
+        const payload = {
           name: document.getElementById("fName").value.trim(),
           price: document.getElementById("fPrice").value.trim(),
-          status: document.getElementById("fStatus").value,
+          status,
           summary: summaryParts.join(" • "),
           specs: {
             Model: model || "-",
@@ -484,15 +637,23 @@
             Fuel: fuel || "-"
           },
           features: document.getElementById("fFeatures").value.trim(),
-          images: imageUrls,
-          createdAt: serverTimestamp()
-        });
+          images
+        };
+
+        if (editId) {
+          await updateDoc(doc(db, "cars", editId), payload);
+        } else {
+          await addDoc(carsRef, { ...payload, createdAt: serverTimestamp() });
+        }
 
         e.target.reset();
+        draftPhotos = [];
+        renderPhotoPreviews();
         msg.textContent = "";
-        closeModalById("addCarModal");
+        closeModalById("carFormModal");
+        activateDashboard(status === "sold" ? "sold" : "cars");
       } catch (err) {
-        msg.textContent = "Error: " + err.message;
+        msg.textContent = "Error (try fewer/smaller photos if >1MB): " + err.message;
       } finally {
         btn.disabled = false;
       }
@@ -500,6 +661,7 @@
 
     window.toggleDotMenu = (e, id) => {
       e.stopPropagation();
+      if (!isAdmin) return;
       document.querySelectorAll(".dot-dropdown").forEach(el => {
         if (el.id !== `menu-${id}`) el.classList.remove("open");
       });
@@ -512,11 +674,13 @@
 
     window.setCarStatus = async (e, id, newStatus) => {
       e.stopPropagation();
+      if (!isAdmin) return;
       await updateDoc(doc(db, "cars", id), { status: newStatus });
     };
 
     window.deleteCar = async (e, id, name) => {
       e.stopPropagation();
+      if (!isAdmin) return;
       if (!confirm(`Delete "${name}" permanently?`)) return;
       await deleteDoc(doc(db, "cars", id));
     };
@@ -537,8 +701,9 @@
           <div class="card-menu-wrap" onclick="event.stopPropagation()">
             <button class="dot-btn" onclick="toggleDotMenu(event, '${car.id}')">⋮</button>
             <div class="dot-dropdown" id="menu-${car.id}">
+              <button onclick="openEditCarModal(event, '${car.id}')">Edit Car</button>
               ${isSold
-                ? `<button onclick="setCarStatus(event, '${car.id}', 'available')">Move to Available</button>`
+                ? `<button onclick="setCarStatus(event, '${car.id}', 'available')">Move to Sale (Available)</button>`
                 : `<button onclick="setCarStatus(event, '${car.id}', 'sold')">Mark as Sold</button>`}
               <button class="danger" onclick="deleteCar(event, '${car.id}', '${car.name.replace(/'/g, "")}')">Delete Car</button>
             </div>
@@ -607,7 +772,7 @@
         actions.style.display = "block";
         const msg = encodeURIComponent(`Hi Dream Cars Tiruppur, I am interested in ${car.name} (${car.price}, ${car.summary}).`);
         document.getElementById("mWhatsapp").href = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${msg}`;
-        const shareText = encodeURIComponent(`${car.name} (${car.price}) — ${car.summary} | Dream Cars Tiruppur | Call Anees: 9865630313 / Asik: 9786774377`);
+        const shareText = encodeURIComponent(`${car.name} (${car.price}) — ${car.summary} | ${getShareUrl()} | Call Anees: 9865630313 / Asik: 9786774377`);
         document.getElementById("mShareWa").href = `https://api.whatsapp.com/send?text=${shareText}`;
       }
 
