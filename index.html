@@ -52,6 +52,8 @@
       padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
     }
     nav button.active, nav button:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+    nav button.guest-btn { background: #0f172a; color: #93c5fd; border-color: #1d4ed8; }
+    nav button.guest-btn.active-guest { background: #1d4ed8; color: #fff; border-color: #3b82f6; }
     nav button.admin-btn { background: #1f2937; color: #fde68a; border-color: #374151; }
     nav button.add-car-btn { background: var(--success); color: #052e16; border-color: var(--success); font-weight: 800; }
     nav button.logout-btn { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
@@ -179,6 +181,7 @@
       <button class="tab-btn active" data-target="cars">Cars</button>
       <button class="tab-btn" data-target="sold">Sold Cars</button>
       <button class="tab-btn" data-target="contact">Direction & Contact</button>
+      <button id="guestLoginBtn" class="guest-btn">Login as Guest / Customer</button>
       <button id="addCarNavBtn" class="add-car-btn" style="display:none;">+ Add Car</button>
       <button id="adminLoginBtn" class="admin-btn">Admin Login</button>
       <button id="adminLogoutBtn" class="logout-btn" style="display:none;">Logout</button>
@@ -294,6 +297,16 @@
             <input type="text" id="fFuel" placeholder="e.g. Diesel / Petrol" />
           </div>
         </div>
+        <div class="form-row">
+          <div>
+            <label>Insurance</label>
+            <input type="text" id="fInsurance" placeholder="e.g. Current / Nil / 2027" />
+          </div>
+          <div>
+            <label>FC / Reg No (Optional)</label>
+            <input type="text" id="fFc" placeholder="e.g. Live / TN 07 BK 1721" />
+          </div>
+        </div>
         <div>
           <label>Additional Features</label>
           <textarea id="fFeatures" placeholder="AC, Power Window, Tyres 95%, ..."></textarea>
@@ -329,23 +342,54 @@
 
     const WHATSAPP_NUMBER = "919786774377";
     let isAdmin = false;
+    let isGuest = false;
     let allCars = [];
 
     window.closeModalById = (id) => document.getElementById(id).classList.remove("open");
 
-    onAuthStateChanged(auth, (user) => {
-      isAdmin = !!user;
+    function activateDashboard(targetTab = "cars") {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.target === targetTab));
+      document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id === targetTab));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function syncHeaderButtons() {
+      const guestBtn = document.getElementById("guestLoginBtn");
       document.getElementById("adminLoginBtn").style.display = isAdmin ? "none" : "inline-block";
       document.getElementById("adminLogoutBtn").style.display = isAdmin ? "inline-block" : "none";
       document.getElementById("addCarNavBtn").style.display = isAdmin ? "inline-block" : "none";
+
+      guestBtn.classList.toggle("active-guest", !isAdmin && isGuest);
+      guestBtn.textContent = (!isAdmin && isGuest) ? "Guest / Customer Mode" : "Login as Guest / Customer";
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = !!user;
+      if (isAdmin) isGuest = false;
+      syncHeaderButtons();
       renderAll();
     });
+
+    document.getElementById("guestLoginBtn").onclick = async () => {
+      if (auth.currentUser) {
+        await signOut(auth);
+      }
+      isGuest = true;
+      syncHeaderButtons();
+      renderAll();
+      activateDashboard("cars");
+    };
 
     document.getElementById("adminLoginBtn").onclick = () => {
       document.getElementById("loginMsg").textContent = "";
       document.getElementById("loginModal").classList.add("open");
     };
-    document.getElementById("adminLogoutBtn").onclick = () => signOut(auth);
+
+    document.getElementById("adminLogoutBtn").onclick = async () => {
+      isGuest = false;
+      await signOut(auth);
+    };
+
     document.getElementById("addCarNavBtn").onclick = () => {
       document.getElementById("addCarMsg").textContent = "";
       document.getElementById("addCarModal").classList.add("open");
@@ -360,9 +404,11 @@
       msg.textContent = "Logging in...";
       try {
         await signInWithEmailAndPassword(auth, email, pass);
+        isGuest = false;
         closeModalById("loginModal");
         e.target.reset();
         document.getElementById("adminPhone").value = "9786774377";
+        activateDashboard("cars");
       } catch (err) {
         msg.textContent = "Login failed: " + err.message;
       }
@@ -414,14 +460,29 @@
         const owner = document.getElementById("fOwner").value.trim();
         const km = document.getElementById("fKm").value.trim();
         const fuel = document.getElementById("fFuel").value.trim();
-        const summaryParts = [model, owner, km, fuel].filter(Boolean);
+        const insurance = document.getElementById("fInsurance").value.trim();
+        const fc = document.getElementById("fFc").value.trim();
+        const summaryParts = [
+          model,
+          owner,
+          insurance ? `Insurance: ${insurance}` : "",
+          km,
+          fuel
+        ].filter(Boolean);
 
         await addDoc(carsRef, {
           name: document.getElementById("fName").value.trim(),
           price: document.getElementById("fPrice").value.trim(),
           status: document.getElementById("fStatus").value,
           summary: summaryParts.join(" • "),
-          specs: { Model: model || "-", Owner: owner || "-", KM: km || "-", Fuel: fuel || "-" },
+          specs: {
+            Model: model || "-",
+            Owner: owner || "-",
+            Insurance: insurance || "-",
+            FC: fc || "-",
+            KM: km || "-",
+            Fuel: fuel || "-"
+          },
           features: document.getElementById("fFeatures").value.trim(),
           images: imageUrls,
           createdAt: serverTimestamp()
@@ -562,10 +623,7 @@
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.target).classList.add("active");
+        activateDashboard(btn.dataset.target);
       });
     });
 
