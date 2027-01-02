@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dream Cars Tiruppur | Used Cars Showroom</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0d10" />
   <style>
     :root {
       --bg: #0b0d10;
@@ -820,6 +822,10 @@
         activateDashboard(btn.dataset.target);
       });
     });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
 
     setTimeout(() => document.getElementById("intro").classList.add("hide"), 1800);
   </script>
