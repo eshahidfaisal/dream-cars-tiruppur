@@ -1,0 +1,16 @@
+{
+  "name": "Dream Cars Tiruppur",
+  "short_name": "Dream Cars",
+  "start_url": "/dream-cars-tiruppur/",
+  "scope": "/dream-cars-tiruppur/",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/eshahidfaisal/dream-cars-tiruppur/main/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
