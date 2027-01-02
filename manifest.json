@@ -1,6 +1,7 @@
 {
   "name": "Dream Cars Tiruppur",
   "short_name": "Dream Cars",
+  "description": "Trusted used cars showroom in Tiruppur - Buy, Sell & Exchange.",
   "start_url": "/dream-cars-tiruppur/",
   "scope": "/dream-cars-tiruppur/",
   "display": "standalone",
